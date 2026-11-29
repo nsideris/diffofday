@@ -20,6 +20,7 @@ export const metadata: Metadata = {
     description: 'What changed in AI today, for engineers who build with it.',
   },
   twitter: { card: 'summary_large_image' },
+  verification: { other: { 'msvalidate.01': '1660853ED8166706EA794DE5FFE2DE29' } },
   alternates: {
     canonical: '/',
     types: { 'application/rss+xml': '/feed.xml', 'text/markdown': '/', 'text/plain': '/llms.txt' },
