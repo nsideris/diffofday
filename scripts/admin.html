@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diff of the Day dashboard</title>
+<style>
+:root { --paper:#0f1112; --surface:#161a1c; --ink:#ecebe6; --muted:#9aa1a8; --rule:#2a2f33; --accent:#5fd3a5; --warn:#e8c93a; --bad:#f08a7a; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+.mono, button, select, .tag { font-family: Consolas, "Courier New", monospace; }
+header { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--rule); padding: 12px 24px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+header h1 { margin: 0 12px 0 0; font: 400 26px Georgia, serif; }
+header h1 em { color: var(--accent); }
+button, select { font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 12px; min-height: 36px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #0f1112; font-weight: 700; }
+button.danger { background: var(--warn); border-color: var(--warn); color: #0f1112; font-weight: 700; }
+button.small { padding: 4px 8px; min-height: 30px; }
+.status { font: 700 12px Consolas, monospace; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--rule); }
+.status.draft { color: var(--warn); border-color: var(--warn); }
+.status.changed { color: var(--bad); border-color: var(--bad); }
+.status.published { color: var(--accent); border-color: var(--accent); }
+.spacer { flex: 1; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; padding: 22px 24px 60px; max-width: 1400px; margin: 0 auto; }
+h2 { margin: 0 0 10px; font: 600 13px Consolas, monospace; color: var(--muted); }
+h2 .count { color: var(--ink); }
+h2 .count.over { color: var(--bad); }
+.story { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; padding: 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); margin-bottom: 8px; }
+.story.dragging { opacity: .4; }
+.story.over { border-color: var(--accent); }
+.handle { cursor: grab; color: var(--muted); font-size: 18px; text-align: center; user-select: none; }
+.rank { font: 700 14px Consolas, monospace; color: var(--accent); text-align: center; }
+textarea { width: 100%; color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 3px 5px; resize: vertical; font: inherit; }
+textarea:hover, textarea:focus { border-color: var(--rule); outline: none; background: var(--paper); }
+textarea.h { font: 700 15px Consolas, monospace; }
+textarea.s { color: #c4c2bb; font-size: 14px; }
+.meta { font: 12px Consolas, monospace; color: var(--muted); padding: 2px 5px; display: flex; gap: 10px; flex-wrap: wrap; }
+.meta a { color: var(--accent); }
+.tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--rule); }
+.tag.pick { color: var(--warn); border-color: var(--warn); }
+.tag.new { color: var(--accent); border-color: var(--accent); }
+.acts { display: grid; gap: 4px; align-content: start; }
+details { border: 1px solid var(--rule); border-radius: 8px; margin-bottom: 8px; }
+summary { cursor: pointer; padding: 10px 12px; font: 600 13px Consolas, monospace; color: var(--muted); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--rule); font-size: 14px; align-items: start; }
+.row small { color: var(--muted); font-family: Consolas, monospace; }
+aside section { border: 1px solid var(--rule); border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+.bar { display: grid; grid-template-columns: 140px 1fr 30px; gap: 8px; align-items: center; font: 12px Consolas, monospace; color: var(--muted); margin: 3px 0; }
+.bar i { display: block; height: 8px; background: var(--accent); border-radius: 2px; min-width: 2px; }
+aside a { color: var(--accent); display: block; margin: 4px 0; font-size: 14px; }
+#log { white-space: pre-wrap; font: 12px Consolas, monospace; color: var(--muted); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; margin-bottom: 16px; display: none; }
+#log.show { display: block; }
+#log .ok { color: var(--accent); } #log .bad { color: var(--bad); }
+.tray { font-size: 13px; color: var(--muted); margin-bottom: 14px; display: none; }
+.tray.show { display: block; }
+@media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Diff of the <em>Day</em></h1>
+  <select id="date" aria-label="Edition"></select>
+  <span id="status" class="status">…</span>
+  <span id="dirty" class="mono" style="color:var(--warn);font-size:12px"></span>
+  <span class="spacer"></span>
+  <a id="live" class="mono" style="color:var(--accent);font-size:13px" target="_blank" rel="noopener">open the live site</a>
+  <button id="save" disabled>Save draft</button>
+  <button id="publish" class="primary">Publish</button>
+</header>
+<main>
+  <div>
+    <div id="log"></div>
+    <div id="tray" class="tray"></div>
+    <h2>@@ top stories @@ <span id="topcount" class="count"></span> · drag to reorder, edit the text in place</h2>
+    <div id="top"></div>
+    <div id="rest"></div>
+  </div>
+  <aside>
+    <section><h2>@@ mcp calls, last 14 days @@</h2><div id="mcpdays"></div></section>
+    <section><h2>@@ mcp tools, last 7 days @@</h2><div id="mcptools"></div></section>
+    <section><h2>@@ elsewhere @@</h2>
+      <a href="https://vercel.com/nsideris-2706s-projects/diffofday/analytics" target="_blank" rel="noopener">Visitors (Vercel Analytics)</a>
+      <a href="https://buttondown.com/subscribers" target="_blank" rel="noopener">Subscribers (Buttondown)</a>
+      <a href="https://search.google.com/search-console?resource_id=https%3A%2F%2Fdiffofday.com%2F" target="_blank" rel="noopener">Search results (Google)</a>
+      <a href="https://glama.ai/mcp/connectors/io.github.nsideris/diffofday" target="_blank" rel="noopener">MCP listing (Glama)</a>
+    </section>
+  </aside>
+</main>
+<script>
+const PAGE_ID = '__PAGE_ID__';
+const MAX_TOP = Number('__MAX_TOP__');
+const $ = (id) => document.getElementById(id);
+let edition = null, liveTop = [], dirty = false, removed = [], armed = false;
+
+start();
+
+async function start() {
+  const list = await api('/api/editions');
+  $('date').replaceChildren(...list.map((e) => el('option', { value: e.date }, `${e.date} · ${e.status}`)));
+  $('date').onchange = () => load($('date').value);
+  $('save').onclick = save;
+  $('publish').onclick = publish;
+  window.onbeforeunload = () => (dirty ? '' : undefined);
+  await load(list[0].date);
+  showStats(await api('/api/stats'));
+}
+
+async function load(date) {
+  const data = await api(`/api/edition?date=${date}`);
+  edition = data.edition; liveTop = data.liveTop; removed = [];
+  setStatus(data.status); setDirty(false); disarm();
+  $('live').href = `https://diffofday.com/editions/${date}`;
+  render();
+}
+
+function render() {
+  renderTop();
+  renderRest();
+  renderTray();
+}
+
+function renderTop() {
+  const over = edition.top.length > MAX_TOP;
+  $('topcount').textContent = `${edition.top.length} of ${MAX_TOP}${over ? ' · too many, remove ' + (edition.top.length - MAX_TOP) : ''}`;
+  $('topcount').className = `count${over ? ' over' : ''}`;
+  $('top').replaceChildren(...edition.top.map(storyCard));
+}
+
+function storyCard(story, index) {
+  const card = el('div', { class: 'story', draggable: 'true' });
+  card.ondragstart = (e) => { e.dataTransfer.setData('text/plain', String(index)); card.classList.add('dragging'); };
+  card.ondragend = () => card.classList.remove('dragging');
+  card.ondragover = (e) => { e.preventDefault(); card.classList.add('over'); };
+  card.ondragleave = () => card.classList.remove('over');
+  card.ondrop = (e) => { e.preventDefault(); move(Number(e.dataTransfer.getData('text/plain')), index); };
+  const headline = area('h', story.h, (v) => { story.h = v; });
+  const summary = area('s', story.summary ?? '', (v) => { story.summary = v; });
+  const meta = el('div', { class: 'meta' },
+    isPick(story) ? el('span', { class: 'tag pick' }, `${story.heat} · ${story.heatLabel ?? ''}`) : (story.heat ? el('span', {}, `${story.heat} ${story.heatLabel ?? ''}`) : ''),
+    liveTop.length && !liveTop.includes(story.id) ? el('span', { class: 'tag new' }, 'not live yet') : '',
+    el('span', {}, story.src ?? ''), el('span', {}, story.when ?? ''),
+    el('a', { href: safe(story.u), target: '_blank', rel: 'noopener' }, 'source'),
+    story.more ? el('a', { href: safe(story.more), target: '_blank', rel: 'noopener' }, 'second link') : '');
+  const acts = el('div', { class: 'acts' },
+    button('↑', () => move(index, index - 1), index === 0),
+    button('↓', () => move(index, index + 1), index === edition.top.length - 1),
+    button('remove', () => remove(edition.top, index, 'top story')));
+  card.append(el('div', {}, el('div', { class: 'handle', title: 'Drag to reorder' }, '⠿'), el('div', { class: 'rank' }, String(index + 1))),
+    el('div', {}, headline, summary, meta), acts);
+  return card;
+}
+
+function isPick(story) { return /editor/i.test(String(story.heat ?? '')); }
+
+function move(from, to) {
+  if (to < 0 || to >= edition.top.length || from === to) return;
+  const [story] = edition.top.splice(from, 1);
+  edition.top.splice(to, 0, story);
+  setDirty(true); renderTop();
+}
+
+function remove(list, index, kind) {
+  const [item] = list.splice(index, 1);
+  removed.push({ list, index, item, kind });
+  setDirty(true); render();
+}
+
+function renderRest() {
+  const groups = [
+    ['build', edition.ideas ?? [], (x) => [x.title, x.effort], 'idea'],
+    ['playbook', edition.bigco ?? [], (x) => [x.title, x.company], 'playbook'],
+    ['must read', edition.mustread, (x) => [x.t, x.src], 'must-read'],
+    ['trends', edition.trends, (x) => [x.name, x.n ? `${x.n} items` : ''], 'trend'],
+    ...edition.sections.map((s) => [`feed · ${s.id}`, s.items, (x) => [x.t, [x.src, x.who].filter(Boolean).join(' · ')], 'feed item']),
+  ];
+  $('rest').replaceChildren(...groups.map(([name, list, text, kind]) => {
+    const rows = list.map((item, i) => {
+      const [title, note] = text(item);
+      return el('div', { class: 'row' }, el('div', {}, title, ' ', el('small', {}, note ?? '')), button('remove', () => remove(list, i, kind)));
+    });
+    return el('details', {}, el('summary', {}, `@@ ${name} @@ ${list.length}`), ...rows);
+  }));
+}
+
+function renderTray() {
+  $('tray').className = `tray${removed.length ? ' show' : ''}`;
+  if (!removed.length) return;
+  const last = removed[removed.length - 1];
+  $('tray').replaceChildren(`${removed.length} removed. Last: ${last.kind} "${(last.item.h ?? last.item.t ?? last.item.title ?? last.item.name ?? '').slice(0, 70)}" `,
+    button('undo', () => { const r = removed.pop(); r.list.splice(r.index, 0, r.item); setDirty(true); render(); }));
+}
+
+async function save() {
+  await api(`/api/edition?date=${edition.edition}`, 'PUT', edition);
+  setDirty(false); setStatus('changed'); log([['saved the draft', true]]);
+}
+
+async function publish() {
+  if (edition.top.length > MAX_TOP) return log([[`There are ${edition.top.length} top stories. Remove ${edition.top.length - MAX_TOP} first.`, false]]);
+  if (!armed) { armed = true; $('publish').textContent = `Confirm: publish ${edition.edition}`; $('publish').className = 'danger'; return; }
+  disarm(); $('publish').disabled = true; $('publish').textContent = 'Publishing…';
+  try {
+    if (dirty) await api(`/api/edition?date=${edition.edition}`, 'PUT', edition);
+    const result = await api(`/api/publish?date=${edition.edition}`, 'POST');
+    log(result.steps.map((s) => [`${s.step}: ${s.ok ? 'ok' : 'blocked'}\n${s.output}`, s.ok]).concat([[result.published ? 'Published. The live site can take a minute to show it.' : 'Nothing was published.', result.published]]));
+    if (result.published) await load(edition.edition);
+  } finally { $('publish').disabled = false; disarm(); }
+}
+
+function disarm() { armed = false; $('publish').textContent = 'Publish'; $('publish').className = 'primary'; }
+
+function showStats(stats) {
+  const bars = (rows, label, value) => {
+    const max = Math.max(1, ...rows.map(value));
+    return rows.map((r) => el('div', { class: 'bar' }, el('span', {}, label(r)), el('i', { style: `width:${Math.round(value(r) / max * 100)}%` }), el('span', {}, String(value(r)))));
+  };
+  $('mcpdays').replaceChildren(...bars(stats.mcpDays, (r) => r.day, (r) => r.calls));
+  $('mcptools').replaceChildren(...bars(stats.mcpTools, (r) => r.tool, (r) => r.calls));
+}
+
+function setStatus(status) {
+  const text = { draft: 'draft · not published', changed: 'changed since publish', published: 'published' }[status] ?? status;
+  $('status').textContent = text; $('status').className = `status ${status}`;
+}
+
+function setDirty(value) {
+  dirty = value; $('save').disabled = !value; $('dirty').textContent = value ? 'unsaved changes' : '';
+  if (value) disarm();
+}
+
+function log(lines) {
+  $('log').className = 'show';
+  $('log').replaceChildren(...lines.map(([text, ok]) => el('div', { class: ok ? 'ok' : 'bad' }, text)));
+}
+
+async function api(path, method = 'GET', data) {
+  const res = await fetch(path, { method, headers: { 'Content-Type': 'application/json', 'X-Dashboard-Token': PAGE_ID }, body: data ? JSON.stringify(data) : undefined });
+  const json = await res.json();
+  if (!res.ok) { log([[json.error ?? 'The request failed.', false]]); throw new Error(json.error); }
+  return json;
+}
+
+function area(cls, value, onChange) {
+  const t = el('textarea', { class: cls });
+  t.value = value;
+  t.rows = Math.max(1, Math.ceil(value.length / (cls === 'h' ? 92 : 118)));
+  t.oninput = () => { onChange(t.value); setDirty(true); };
+  return t;
+}
+
+function button(text, onClick, disabled = false) {
+  const b = el('button', { class: 'small', type: 'button' }, text);
+  b.onclick = onClick; b.disabled = disabled;
+  return b;
+}
+
+function safe(u) { return /^https:\/\//.test(u ?? '') ? u : '#'; }
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  node.append(...children.filter((c) => c !== ''));
+  return node;
+}
+</script>
+</body>
+</html>

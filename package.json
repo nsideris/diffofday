@@ -13,7 +13,8 @@
     "guard": "node scripts/guard.ts",
     "publish-edition": "node scripts/publish.ts",
     "prior-art": "node scripts/prior-art.ts",
-    "migrate": "node scripts/migrate.ts"
+    "migrate": "node scripts/migrate.ts",
+    "admin": "node scripts/admin.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",

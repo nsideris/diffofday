@@ -16,3 +16,18 @@ Summaries are written in our own words and link to the original source.
 ## Licence
 
 MIT. See [LICENSE](LICENSE). The code is open; edition content (summaries, ideas, specs) stays © Nikos Sideris.
+
+## Dashboard (local)
+
+The dashboard runs on the editor's computer only. It shows an edition draft before it is public.
+
+1. Run `npm run admin`.
+2. Open http://127.0.0.1:4777/.
+3. Reorder, edit or remove the top stories. Remove other items if necessary.
+4. Select **Save draft** to write the edition file.
+5. Select **Publish**, then confirm. The dashboard runs the guard, then publishes the edition.
+
+- The dashboard reads the edition files in `../diffofday-editions`. Set `DIFFOFDAY_EDITIONS` to use a different folder.
+- The dashboard reads the database settings from `~/.config/diffofday/neon.env`.
+- If the guard blocks an edition, the dashboard publishes nothing and shows the reason.
+- An edition can have a maximum of 7 top stories.
