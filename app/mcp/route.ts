@@ -1,6 +1,7 @@
 import { createMcpHandler } from 'mcp-handler';
 import { z } from 'zod';
 import { countToolCall, editionOn, latestEdition, search, trendsSince } from '@/lib/editions';
+import { diffofdaySkills } from '@/lib/skills';
 import { recentEpisodes, SHOWS } from '@/lib/podcasts';
 import { ideaTopic, SPIKE_TOPIC, triesByTopic } from '@/lib/tried-by';
 import { fencedSpec, findSpec, recentPlays, specUrl } from '@/lib/specs';
@@ -21,8 +22,11 @@ function text(value: string) {
   return { content: [{ type: 'text' as const, text: value }] };
 }
 
+const skills = diffofdaySkills();
+
 const handler = createMcpHandler(
-  (server) => {
+  async (server) => {
+    (await skills).attach(server);
     const register = server.registerTool.bind(server);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     server.registerTool = ((name: string, config: any, callback: any) =>
