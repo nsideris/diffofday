@@ -36,7 +36,6 @@ export function editionMarkdown(ed: Edition) {
     const title = { network: 'From the timeline', repos: 'Repositories', blogs: 'Blogs' }[sec.id] ?? sec.title;
     parts.push(`## ${title}\n\n` + sec.items.map((it) => `- ${link(it.t, it.u)}${it.who ? ` · ${clean(it.who)}` : it.src ? ` · ${clean(it.src)}` : ''}`).join('\n'));
   }
-  if (ed.notes.length) parts.push('## Notes\n\n' + ed.notes.map((n) => `- ${clean(n)}`).join('\n'));
   parts.push(FOOTER);
   return parts.join('\n\n');
 }
