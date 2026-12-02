@@ -29,7 +29,6 @@ export async function Listen() {
                 <a className="btn spotify" href={spotifySearchUrl(e.show, e.title)} {...ext} aria-label={`Listen on Spotify: ${e.title}`}>
                   <SpotifyIcon />Listen on Spotify
                 </a>
-                {e.audio && <a className="btn" href={e.audio} {...ext}>MP3</a>}
                 {e.link && <a className="btn" href={e.link} {...ext}>Episode page</a>}
               </div>
             </li>

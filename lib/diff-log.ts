@@ -104,7 +104,6 @@ function listen(episodes: Episode[]): DiffItem[] {
     rows: [],
     actions: [
       { label: 'Listen on Spotify', href: spotifySearchUrl(e.show, e.title), spotify: true },
-      ...(web(e.audio) ? [{ label: 'MP3', href: e.audio }] : []),
     ],
   }));
 }
